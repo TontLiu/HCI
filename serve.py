@@ -1,11 +1,17 @@
 """Syncast local preview with HTTP byte ranges for video seeking. Python 3 only."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import argparse,re,shutil
+import argparse,re,shutil,webbrowser
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kw):
         self.byte_range=None
         super().__init__(*args,directory=str(Path(__file__).resolve().parent),**kw)
+    def end_headers(self):
+        if self.path.split("?",1)[0].endswith((".js", ".css", ".html")) or self.path.split("?",1)[0] == "/":
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
+        super().end_headers()
     def send_head(self):
         path=Path(self.translate_path(self.path))
         if not path.is_file():return super().send_head()
@@ -33,9 +39,16 @@ class Handler(SimpleHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError):break
             remaining-=len(block)
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8766);args=parser.parse_args()
-    server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
-    print(f'Syncast preview: http://127.0.0.1:{args.port} (video seeking supported)',flush=True)
+    parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8766);parser.add_argument('--open',action='store_true',help='Open the app in the default browser');args=parser.parse_args()
+    try:
+        server=ThreadingHTTPServer(('127.0.0.1',args.port),Handler)
+    except OSError as exc:
+        raise SystemExit(f'Cannot start port {args.port}: {exc}. Stop the old server or use --port 8767.')
+    base=f'http://127.0.0.1:{args.port}/'
+    print(f'Syncast v0.3.1 | files: {Path(__file__).resolve().parent}',flush=True)
+    print(f'Presentation (app only): {base}',flush=True)
+    print(f'Studio (task controls): {base}?mode=studio',flush=True)
+    if args.open:webbrowser.open(base)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close()

@@ -1,3 +1,20 @@
+# Syncast v0.3.1 — Help navigation and speech cleanup
+
+Changes from v0.3:
+- Opening Help again while it is already open preserves the original return screen.
+- Escape closes Help; returning restores focus to the Help control that opened it.
+- Closing frame details stops its recording before returning to the paused video.
+- Report receipts and newly saved records say Saved on this device, rather than implying a real review queue.
+- Version markers and resource URLs identify v0.3.1.
+
+Development and testing are separate responsibilities. User acceptance, audible media checks, and system screen-reader checks are performed by the user; these changes do not claim those checks have passed.
+
+Back up your old code. Replace the four code files in the SAME folder as your assets/. Do not create a second prototype folder accidentally. Keep the assets folder.
+
+Windows: stop the old server with Ctrl+C, then run `python serve.py --open`, or double-click start-demo.bat. The terminal must say Syncast v0.3.1 and print your intended project folder. If 8766 is busy, run `python serve.py --port 8767 --open`.
+
+Verify the app footer says v0.3.1 and the home screen has Start watching. Open /?mode=studio only when you want the left task controls. The default HTML hides the studio even before JavaScript runs. CSS/JS requests are versioned, and this server disables caching of HTML/JS/CSS.
+
 # Syncast — revised functional demo
 
 ## Install and run

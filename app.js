@@ -3,6 +3,8 @@ const $=x=>document.getElementById(x),view=$('view'),voice=$('voice');
 const cues=[{id:'cue6',time:6,text:'There is a blue cup on the table.',audio:'cue6'},{id:'cue10',time:10,text:'The blue cup rests on a wooden table.',audio:'cue10'}];
 const presentation=new URLSearchParams(location.search).get('mode')!=='studio';
 document.body.classList.toggle('presentation',presentation);
+document.body.classList.toggle('studio-mode',!presentation);
+document.body.dataset.appBuild='syncast-v031';
 const issueNames={detail:'Not enough detail or unclear',accuracy:'Possibly inaccurate'};
 const S={task:'t1',view:'home',on:false,sound:true,paused:true,current:'cue6',history:['cue6'],selected:'cue6',returnTime:6,issue:'',note:'',busy:false,saved:false,lastSpoken:null,frame:null,original:false,replay:false};
 const clip=document.createElement('video');clip.id='clip';clip.src='assets/tabletop.mp4';clip.poster='assets/blue-cup.jpg';clip.preload='auto';clip.muted=true;clip.playsInline=true;clip.setAttribute('aria-hidden','true');clip.tabIndex=-1;
@@ -56,7 +58,7 @@ function render(action,announce){
  }
  else if(S.view==='issue')panels.innerHTML=`<p class="stepper">02 / 03 · DESCRIBE THE ISSUE</p><h2 tabindex="-1">What was the issue?</h2>${quote(cue(S.selected))}<p class="sub">You can report missing detail. You do not need to verify the image or provide a correction.</p><fieldset><legend>Choose one issue</legend><label class="option"><input type="radio" name="issue" value="detail" ${S.issue==='detail'?'checked':''}><span><b>Not enough detail or unclear</b><small>Something you wanted to know was missing.</small></span></label><label class="option"><input type="radio" name="issue" value="accuracy" ${S.issue==='accuracy'?'checked':''}><span><b>Possibly inaccurate</b><small>Report a concern without proving what is correct.</small></span></label></fieldset><label class="field-label" for="note">What would you like to add? <span>(optional)</span></label><textarea id="note" maxlength="300" placeholder="For example: Which way does the handle point?">${esc(S.note)}</textarea><p class="count"><span id="noteCount">${S.note.length}</span> / 300</p>${button('Review report','review',true,!S.issue)}${button('Back to narration selection','backTarget')}<button class="text-link" data-action="cancel">Cancel and return to video</button>`;
  else if(S.view==='review')panels.innerHTML=`<p class="stepper">03 / 03 · REVIEW</p><h2 tabindex="-1">Check your report</h2>${quote(cue(S.selected))}<div class="review-item"><p class="label">ISSUE</p><p>${esc(issueNames[S.issue])}</p></div><div class="review-item"><p class="label">OPTIONAL NOTE</p><p>${S.note.trim()?esc(S.note.trim()):'No additional note.'}</p></div><p class="info-strip" style="margin-top:16px">Reporting ${fmt(cue(S.selected).time)}. Return to your paused video at ${Math.floor(S.returnTime)} seconds.</p>${button('Hear report summary','hearSummary')}${button('Submit report','submit',true)}${button('Edit report','edit')}<button class="text-link" data-action="cancel">Cancel and return to video</button>`;
- else if(S.view==='receipt')panels.innerHTML=`<div class="receipt-icon" aria-hidden="true">${S.saved?'✓':'!'}</div><p class="kicker">${S.saved?'REPORT RECEIVED':'REPORT NOT SAVED'}</p><h2 class="receipt-title" tabindex="-1">${S.saved?'Thank you for<br>speaking up.':'Your report<br>is still here.'}</h2><p class="sub">${S.saved?'Your feedback helps make visual stories more accessible.':'Local storage is unavailable. You can try again or return without saving.'}</p><div class="receipt-panel"><h3>${S.saved?'Awaiting review':'Could not save locally'}</h3><p><b>A quiet moment · ${fmt(cue(S.selected).time)}</b></p><p>${esc(issueNames[S.issue])}</p><p>${S.saved?'This demo saved your report in this browser only. Nothing was sent to a real reviewer.':'No report was saved or sent.'}</p></div>${!S.saved?button('Try saving again','submit',true):''}${button('Return to video — stays paused','return',true)}<p class="footnote">Return to ${fmt(S.returnTime)}. Narration stays ${S.on?'on':'off'}; the reported line has not changed.</p>`;
+ else if(S.view==='receipt')panels.innerHTML=`<div class="receipt-icon" aria-hidden="true">${S.saved?'✓':'!'}</div><p class="kicker">${S.saved?'REPORT SAVED ON THIS DEVICE':'REPORT NOT SAVED'}</p><h2 class="receipt-title" tabindex="-1">${S.saved?'Thank you for<br>speaking up.':'Your report<br>is still here.'}</h2><p class="sub">${S.saved?'Your feedback helps make visual stories more accessible.':'Local storage is unavailable. You can try again or return without saving.'}</p><div class="receipt-panel"><h3>${S.saved?'Saved on this device':'Could not save locally'}</h3><p><b>A quiet moment · ${fmt(cue(S.selected).time)}</b></p><p>${esc(issueNames[S.issue])}</p><p>${S.saved?'This demo saved your report in this browser only. Nothing was sent to a real reviewer.':'No report was saved or sent.'}</p></div>${!S.saved?button('Try saving again','submit',true):''}${button('Return to video — stays paused','return',true)}<p class="footnote">Return to ${fmt(S.returnTime)}. Narration stays ${S.on?'on':'off'}; the reported line has not changed.</p>`;
  if(S.view==='player')panels.replaceChildren();focus(action);if(announce)status(announce);
 }
 function waitForMedia(events,predicate,timeout=10000){return new Promise((resolve,reject)=>{let timer;const clean=()=>{clearTimeout(timer);events.forEach(e=>clip.removeEventListener(e,check));clip.removeEventListener('error',fail);};const fail=()=>{clean();reject(new Error('Video unavailable. Check assets/tabletop.mp4 and use python3 serve.py.'));};const check=()=>{if(clip.error)return fail();if(predicate()){clean();resolve();}};events.forEach(e=>clip.addEventListener(e,check));clip.addEventListener('error',fail);timer=setTimeout(()=>{clean();reject(new Error('Video loading timed out. Check the assets folder, then select Reload video.'));},timeout);check();});}
@@ -72,12 +74,19 @@ async function start(task){
  await seekTo(S.returnTime);$('retryMedia').hidden=true;syncCue();S.selected=S.current;updatePlayer();focus();status('Video ready and paused. Use Resume playback to start. Visual narration '+(S.on?'on':'off')+'.');
 }
 function freeze(){S.returnTime=clip.currentTime;S.paused=true;clip.pause();stopSpeech();}
-async function returnPlayer(action,message){clip.pause();await seekTo(S.returnTime);syncCue();S.paused=true;S.view='player';render(action,message);}
+async function returnPlayer(action,message){stopSpeech();clip.pause();await seekTo(S.returnTime);syncCue();S.paused=true;S.view='player';render(action,message);}
 function summary(){return `Report about ${cue(S.selected).time} seconds. Original narration: ${cue(S.selected).text} Issue: ${issueNames[S.issue]}. ${S.note.trim()?'Additional note: '+S.note.trim(): 'No additional note.'} You will return to your paused video at ${Math.floor(S.returnTime)} seconds.`;}
 async function act(a){
  if(a==='watch'){await start('watch');return;}
- if(a==='help'){stopSpeech();S.helpReturn=S.view;if(S.view==='player')freeze();S.view='help';render(null,'How to use Syncast. Navigate the instructions using your screen reader.');return;}
- if(a==='closeHelp'){stopSpeech();S.view=S.helpReturn||'home';render(null,'Instructions closed.');return;}
+ if(a==='help'){
+  if(S.view==='help')return;
+  S.helpReturn=S.view;S.helpFromHeader=document.activeElement===$('helpButton');
+  stopSpeech();if(S.view==='player')freeze();S.view='help';render(null,'How to use Syncast. Navigate the instructions using your screen reader.');return;
+ }
+ if(a==='closeHelp'){
+  stopSpeech();S.view=S.helpReturn||'home';render(S.helpFromHeader?null:'help','Instructions closed.');
+  if(S.helpFromHeader)$('helpButton').focus();return;
+ }
  if(a==='readHelp'){stopSpeech();if(!S.sound){status(helpText);return;}if(!('speechSynthesis'in window)){error('Spoken help unavailable. Instructions are shown as text.');return;}const u=new SpeechSynthesisUtterance(helpText);u.lang='en-US';u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))error('Spoken help could not play. Use the text instructions.');};window.speechSynthesis.speak(u);return;}
  if(a==='retryMedia'){stopSpeech();clip.load();await start(S.task);return;}
  if(a==='toggle'){S.on=!S.on;updatePlayer();focus('toggle');status(`Visual narration is ${S.on?'on':'off'}.`);if(S.on){S.lastSpoken=S.current;if(S.current)sound(S.current);}else stopSpeech();return;}
@@ -101,8 +110,8 @@ async function act(a){
  }
  if(a==='submit'){
   if(S.view==='receipt'&&S.saved)return;if(!S.issue||!S.history.includes(S.selected))return;
-  stopSpeech();S.saved=false;try{const key='syncast-final-reports',data=JSON.parse(localStorage.getItem(key)||'[]');data.push({clip:'A quiet moment',narrationTime:cue(S.selected).time,original:cue(S.selected).text,issue:S.issue,issueLabel:issueNames[S.issue],note:S.note.trim(),returnTime:S.returnTime,status:'awaiting review',createdAt:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(data));S.saved=true;}catch{}
-  S.view='receipt';render(null,S.saved?'Report received. Awaiting review. Your video stays paused.':'Report could not be saved in this browser. No report was sent.');return;
+  stopSpeech();S.saved=false;try{const key='syncast-final-reports',data=JSON.parse(localStorage.getItem(key)||'[]');data.push({clip:'A quiet moment',narrationTime:cue(S.selected).time,original:cue(S.selected).text,issue:S.issue,issueLabel:issueNames[S.issue],note:S.note.trim(),returnTime:S.returnTime,status:'saved locally',createdAt:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(data));S.saved=true;}catch{}
+  S.view='receipt';render(null,S.saved?'Report saved on this device. Nothing was sent to a reviewer. Your video stays paused.':'Report could not be saved in this browser. No report was sent.');return;
  }
  if(a==='return'||a==='cancel'){stopSpeech();await returnPlayer(a==='return'?'playpause':'report',`Returned to video, still paused at ${fmt(S.returnTime)}. Narration ${S.on?'on':'off'}.`);return;}
 }
@@ -116,7 +125,7 @@ $('soundToggle').onclick=()=>{S.sound=!S.sound;stopSpeech();refreshAudioLabels()
 $('originalToggle').onclick=()=>{S.original=!S.original;refreshAudioLabels();status('Original video sound '+(S.original?'on':'off')+'.');};
 $('helpButton').onclick=()=>run(()=>act('help'));
 $('retryMedia').onclick=()=>run(()=>act('retryMedia'));
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(S.view==='details'){e.preventDefault();run(()=>act('closeDetails'));}else if(['target','issue','review','history'].includes(S.view)){e.preventDefault();run(()=>act('cancel'));}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(S.view==='help'){e.preventDefault();run(()=>act('closeHelp'));}else if(S.view==='details'){e.preventDefault();run(()=>act('closeDetails'));}else if(['target','issue','review','history'].includes(S.view)){e.preventDefault();run(()=>act('cancel'));}});
 clip.addEventListener('timeupdate',()=>{const current=syncCue();updatePlayer();if(S.view==='player'&&S.on&&!S.paused&&current&&S.lastSpoken!==current.id){S.lastSpoken=current.id;sound(current.audio,true);}});
 clip.addEventListener('ended',()=>{stopSpeech();S.paused=true;S.returnTime=clip.currentTime;S.replay=true;updatePlayer();status('Video ended. Choose Replay video to start from the beginning.');});
 clip.addEventListener('error',()=>{S.paused=true;stopSpeech();updatePlayer();error('Video unavailable. Check assets/tabletop.mp4. Select Reload video after restoring the file.');$('retryMedia').hidden=false;});
