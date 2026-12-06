@@ -45,7 +45,7 @@ if __name__=='__main__':
     except OSError as exc:
         raise SystemExit(f'Cannot start port {args.port}: {exc}. Stop the old server or use --port 8767.')
     base=f'http://127.0.0.1:{args.port}/'
-    print(f'Syncast v0.3.1 | files: {Path(__file__).resolve().parent}',flush=True)
+    print(f'Syncast v0.3.2 | files: {Path(__file__).resolve().parent}',flush=True)
     print(f'Presentation (app only): {base}',flush=True)
     print(f'Studio (task controls): {base}?mode=studio',flush=True)
     if args.open:webbrowser.open(base)

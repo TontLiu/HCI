@@ -1,3 +1,7 @@
+# v0.3.2 development update
+
+First preset narration moved from 6 seconds to 1 second. Removed fixed first-narration timestamps from the player and empty report/history state. T1/T2 studio shortcuts follow the first cue time. Existing audio assets and narration IDs are unchanged. Browser, audio, and screen-reader testing for this change is assigned to the user and has not been run by the developer.
+
 # v0.3.1 development handoff
 
 Development changes: repeated Help preserves the return screen; Escape closes Help and restores its trigger; closing details stops app speech; local-save receipts no longer imply a review service. Version markers updated to v0.3.1.

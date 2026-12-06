@@ -1,19 +1,23 @@
-# Syncast v0.3.1 — Help navigation and speech cleanup
+# Syncast v0.3.2 — earlier narration
+
+The first preset narration now starts at 1 second; the second remains at 10 seconds. The app no longer announces a fixed waiting timestamp. The original cue6 ID and audio filename are retained for compatibility with existing assets and saved reports. T1/T2 studio shortcuts now start at 1 second. No browser, audio, or screen-reader testing was run for this change; user testing is pending.
+
+## Previous navigation and speech changes
 
 Changes from v0.3:
 - Opening Help again while it is already open preserves the original return screen.
 - Escape closes Help; returning restores focus to the Help control that opened it.
 - Closing frame details stops its recording before returning to the paused video.
 - Report receipts and newly saved records say Saved on this device, rather than implying a real review queue.
-- Version markers and resource URLs identify v0.3.1.
+- Version markers and resource URLs identify v0.3.2.
 
 Development and testing are separate responsibilities. User acceptance, audible media checks, and system screen-reader checks are performed by the user; these changes do not claim those checks have passed.
 
 Back up your old code. Replace the four code files in the SAME folder as your assets/. Do not create a second prototype folder accidentally. Keep the assets folder.
 
-Windows: stop the old server with Ctrl+C, then run `python serve.py --open`, or double-click start-demo.bat. The terminal must say Syncast v0.3.1 and print your intended project folder. If 8766 is busy, run `python serve.py --port 8767 --open`.
+Windows: stop the old server with Ctrl+C, then run `python serve.py --open`, or double-click start-demo.bat. The terminal must say Syncast v0.3.2 and print your intended project folder. If 8766 is busy, run `python serve.py --port 8767 --open`.
 
-Verify the app footer says v0.3.1 and the home screen has Start watching. Open /?mode=studio only when you want the left task controls. The default HTML hides the studio even before JavaScript runs. CSS/JS requests are versioned, and this server disables caching of HTML/JS/CSS.
+Verify the app footer says v0.3.2 and the home screen has Start watching. Open /?mode=studio only when you want the left task controls. The default HTML hides the studio even before JavaScript runs. CSS/JS requests are versioned, and this server disables caching of HTML/JS/CSS.
 
 # Syncast — revised functional demo
 
@@ -30,7 +34,7 @@ The older paused.m4a, closed.m4a and submitted.m4a may remain; they are no longe
 ## Display modes
 - Default `/`: centered application only. Use this for projection and normal use.
 - `/?mode=studio`: desktop explanation and T1/T2/T3 shortcuts. These are development conveniences.
-- Normal use starts with Start watching at 00:00, paused. Demo shortcuts start paused at 00:06 (T1/T2) or 00:10 (T3). Press Resume playback explicitly.
+- Normal use starts with Start watching at 00:00, paused. Demo shortcuts start paused at 00:01 (T1/T2) or 00:10 (T3). Press Resume playback explicitly.
 - The phone outline is presentation framing, not a requirement for users. On narrow screens it becomes a normal responsive page. Page scrolling and browser zoom remain available.
 
 ## Target users and platform
@@ -43,7 +47,7 @@ Use the user's operating-system screen reader for control discovery. App speech 
 Video sound is a separate toggle and defaults off to preserve the original sample setting. When enabled, source sound is reduced during prerecorded descriptions and restored afterward.
 
 ## Supported flows
-T1: Start watching, Resume playback, Turn visual narration on. Preset cues occur at 6 and 10 seconds.
+T1: Start watching, Resume playback, Turn visual narration on. Preset cues occur at 1 and 10 seconds.
 T2: Hear frame details at any position, optionally replay the description, Close details, Resume playback. The exact pause position is preserved. A snapshot is captured from the actual video where permitted.
 T3: Report narration issue, select a current or earlier available line, choose an issue, optionally add a note, Review report, Submit report, Return to video. The video stays paused at the original position and keeps the narration toggle. Cancel also preserves these settings. Before the first cue, reporting prompts the user to continue until a narration exists.
 Reports are stored only in this browser (localStorage key syncast-final-reports). Nothing is sent to a reviewer. A failed local save shows a retry option.
@@ -57,7 +61,7 @@ Reports are stored only in this browser (localStorage key syncast-final-reports)
 
 ## Suggested live demonstration (about two minutes)
 1. Open the default URL. Briefly show Help and explain screen-reader/keyboard navigation.
-2. Start watching, resume, turn narration on before 00:06; let the first line complete.
+2. Start watching, turn visual narration on while paused, then resume; let the first line complete.
 3. Open details, replay the sample description if needed, close it, show preserved time, resume.
 4. Report a previous line, choose Not enough detail, review, submit, and return to the original paused position.
 5. Say that descriptions are preset and reports remain local. Do not imply live AI analysis or real moderation.
